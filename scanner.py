@@ -21,11 +21,18 @@ def load_paper_account():
     if os.path.exists(PAPER_FILE):
         try:
             with open(PAPER_FILE, "r") as f:
-                return json.load(f)
+                data = json.load(f)
+                if "scan_count" not in data:
+                    data["scan_count"] = 0
+                if "last_scan_time" not in data:
+                    data["last_scan_time"] = None
+                return data
         except Exception:
             pass
     return {
         "balance": 1000.0,
+        "scan_count": 0,
+        "last_scan_time": None,
         "open_trades": [],
         "history_trades": []
     }
@@ -251,6 +258,10 @@ def run_trading_engine():
         results = list(executor.map(scan_symbol, DEFAULT_COINS))
 
     valid = [r for r in results if "error" not in r and r.get("fib")]
+
+    # Increment scan iteration counter and record timestamp
+    account["scan_count"] = account.get("scan_count", 0) + 1
+    account["last_scan_time"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     # 1. Check existing open paper trades
     time_str = datetime.now().strftime("%H:%M:%S")

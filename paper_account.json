@@ -1,5 +1,7 @@
 {
   "balance": 1000.0,
+  "scan_count": 1,
+  "last_scan_time": "2026-11-30 21:20:42",
   "open_trades": [],
   "history_trades": []
 }

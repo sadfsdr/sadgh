@@ -86,6 +86,19 @@
           </div>
         </div>
 
+        <!-- Cloud Scan Iteration Counter -->
+        <div class="bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-1.5 flex items-center gap-2.5 text-xs">
+          <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
+          <div>
+            <div class="text-[10px] text-slate-400 uppercase font-semibold">Cloud Auto-Pilot</div>
+            <div class="text-white font-mono font-bold flex items-center gap-1.5">
+              <span id="cloudScanCount" class="text-cyan-400 font-extrabold text-xs">Iteration #0</span>
+              <span class="text-slate-600">•</span>
+              <span id="cloudLastScanTime" class="text-[10px] text-slate-300 font-normal">Waiting...</span>
+            </div>
+          </div>
+        </div>
+
         <div class="bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-1.5 flex items-center gap-3 text-xs">
           <div>
             <span class="text-slate-400">Balance:</span>
@@ -509,6 +522,8 @@
           .then(data => {
             if (data && typeof data.balance === 'number') {
               paperAccount.balance = data.balance;
+              paperAccount.scan_count = data.scan_count || data.scanCount || 0;
+              paperAccount.last_scan_time = data.last_scan_time || data.lastScanTime || '';
               const rawOpen = data.openTrades || data.open_trades || [];
               const rawHist = data.historyTrades || data.history_trades || [];
 
@@ -755,6 +770,10 @@
       const now = new Date();
       const timeStr = now.toLocaleTimeString();
 
+      // Increment scan iteration count
+      paperAccount.scan_count = (paperAccount.scan_count || 0) + 1;
+      paperAccount.last_scan_time = timeStr;
+
       const remainingOpenTrades = [];
       for (const trade of paperAccount.openTrades) {
         const coinData = results.find(r => r.symbol === trade.symbol);
@@ -976,6 +995,12 @@
       document.getElementById('metricBalance').textContent = `$${bal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
       document.getElementById('headerRisk').textContent = `$${riskPerTrade.toFixed(2)}`;
       document.getElementById('riskPerTradeText').textContent = riskPerTrade.toFixed(2);
+
+      // Cloud iteration counter & timestamp
+      const scanCount = paperAccount.scanCount || paperAccount.scan_count || 0;
+      const lastScan = paperAccount.lastScanTime || paperAccount.last_scan_time || 'Waiting for 1st scan';
+      document.getElementById('cloudScanCount').textContent = `Iteration #${scanCount}`;
+      document.getElementById('cloudLastScanTime').textContent = lastScan.includes(' ') ? lastScan.split(' ')[1] : lastScan;
 
       const history = paperAccount.historyTrades;
       const totalRealizedPnl = history.reduce((sum, t) => sum + t.pnlUsd, 0);
