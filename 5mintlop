@@ -1,0 +1,37 @@
+name: 24-7 Crypto Fibonacci Auto-Trader
+
+on:
+  schedule:
+    # Runs automatically in the cloud every 5 minutes
+    - cron: '*/5 * * * *'
+  workflow_dispatch: # Allows manual run button in GitHub
+
+jobs:
+  trade:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install Dependencies
+        run: |
+          pip install numpy
+
+      - name: Run Fibonacci Scanner & Paper Trader
+        run: |
+          python scanner.py
+
+      - name: Commit and Push Updated Journal
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add paper_account.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-Trader Cycle [skip ci]" && git push)
