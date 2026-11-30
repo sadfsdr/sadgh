@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Autonomous Crypto Trend & Fibonacci Paper Trading Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    body {
+      background-color: #090c13;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .glass-card {
+      background: rgba(16, 23, 38, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+    }
+    .badge-bullish {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .badge-bearish {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+    .badge-sideways {
+      background: rgba(234, 179, 8, 0.15);
+      color: #facc15;
+      border: 1px solid rgba(234, 179, 8, 0.35);
+    }
+    .badge-ready {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.45);
+    }
+    .badge-waiting {
+      background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+    }
+    .tab-active {
+      background: rgba(6, 182, 212, 0.15);
+      color: #38bdf8;
+      border-bottom: 2px solid #06b6d4;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-3 md:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+    
+    <!-- Top Header -->
+    <header class="glass-card rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-cyan-500 via-emerald-400 to-amber-300 flex items-center justify-center text-black font-black text-2xl shadow-lg shadow-cyan-500/20">
+          <i class="fa-solid fa-robot"></i>
+        </div>
+        <div>
+          <h1 class="text-xl md:text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+            Auto-Trader & Fibonacci Strategy Terminal
+          </h1>
+          <p class="text-xs text-slate-400">Autonomous 1% Risk Paper Trading • 24/7 Auto-Pilot • Live 5m Fib Golden Ratio Engine</p>
+        </div>
+      </div>
+
+      <!-- Quick Action Controls & Auto-Pilot Toggle -->
+      <div class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-between md:justify-end">
+        
+        <!-- Auto-Pilot Mode Switch -->
+        <div class="bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-1.5 flex items-center gap-2.5 text-xs">
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="autoPilotToggle" class="sr-only peer" />
+            <div class="w-8 h-4 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-emerald-500"></div>
+          </label>
+          <div>
+            <div class="font-bold flex items-center gap-1.5 text-slate-200">
+              <span id="autoPilotStatusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+              Auto-Pilot (5m)
+            </div>
+            <div id="countdownTimer" class="text-[10px] text-slate-400 font-mono">Off</div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-1.5 flex items-center gap-3 text-xs">
+          <div>
+            <span class="text-slate-400">Balance:</span>
+            <span id="headerBalance" class="text-emerald-400 font-mono font-bold text-sm">$1,000.00</span>
+          </div>
+          <div class="h-4 w-px bg-slate-700"></div>
+          <div>
+            <span class="text-slate-400">Risk (1%):</span>
+            <span id="headerRisk" class="text-amber-400 font-mono font-bold">$10.00</span>
+          </div>
+        </div>
+
+        <button id="btnSettings" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1.5 text-xs">
+          <i class="fa-solid fa-coins text-amber-400"></i> Watchlist (<span id="coinCount">20</span>)
+        </button>
+
+        <button id="btnSnapshot" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold flex items-center gap-2 transition shadow-lg shadow-emerald-500/20 active:scale-95 text-xs">
+          <i class="fa-solid fa-camera"></i> <span id="btnSnapshotText">Take Snapshot & Auto-Execute</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Watchlist Manager Drawer -->
+    <div id="coinManager" class="glass-card rounded-2xl p-5 hidden">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+          <i class="fa-solid fa-list-check text-cyan-400"></i> Watchlist Configuration (USDT Pairs)
+        </h3>
+        <button id="btnCloseManager" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <p class="text-xs text-slate-400 mb-2">Separate coin symbols by commas or spaces:</p>
+      <textarea id="coinListInput" rows="2" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-slate-100 font-mono focus:outline-none focus:border-cyan-500 mb-3"></textarea>
+      <div class="flex justify-between items-center">
+        <button id="btnResetDefault" class="text-xs text-slate-400 hover:text-cyan-400 underline">Reset to Default Top 20</button>
+        <button id="btnSaveCoins" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-medium text-xs transition">Save Watchlist</button>
+      </div>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <div class="flex border-b border-slate-800 text-xs md:text-sm font-semibold">
+      <button id="tabStrategyBtn" class="tab-active px-5 py-3 transition flex items-center gap-2">
+        <i class="fa-solid fa-crosshairs text-emerald-400"></i> 
+        <span>Fibonacci Setups (<span id="countStrategyReady">0</span> Ready)</span>
+      </button>
+      <button id="tabPortfolioBtn" class="px-5 py-3 text-slate-400 hover:text-slate-200 transition flex items-center gap-2">
+        <i class="fa-solid fa-wallet text-amber-400"></i> 
+        <span>Paper Trading Portfolio (<span id="countOpenTrades">0</span> Active)</span>
+      </button>
+      <button id="tabTrendsBtn" class="px-5 py-3 text-slate-400 hover:text-slate-200 transition flex items-center gap-2">
+        <i class="fa-solid fa-filter text-cyan-400"></i> 
+        <span>Market Trends & Smart Filters</span>
+      </button>
+    </div>
+
+    <!-- Progress Status Bar -->
+    <div id="progressBox" class="hidden glass-card rounded-2xl p-4">
+      <div class="flex items-center justify-between text-xs text-slate-300 mb-2">
+        <span id="progressText" class="flex items-center gap-2">
+          <i class="fa-solid fa-spinner fa-spin text-cyan-400"></i> Scanning 1h, 15m, 5m candles & checking paper positions...
+        </span>
+        <span id="progressCount">0 / 20</span>
+      </div>
+      <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+        <div id="progressBar" class="bg-gradient-to-r from-cyan-400 to-emerald-400 h-1.5 rounded-full transition-all duration-200" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- Snapshot Notification & Live Feed Alert -->
+    <div id="snapshotInfo" class="hidden flex items-center justify-between text-xs text-slate-400 px-2">
+      <div>Snapshot Time: <span id="snapshotTime" class="text-slate-200 font-mono">--:--:--</span></div>
+      <div>Auto-Pilot Status: <span id="autoPilotStatusBadge" class="text-slate-400 font-semibold font-mono">Manual</span></div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 1: FIBONACCI STRATEGY SETUPS                                         -->
+    <!-- ========================================================================= -->
+    <div id="viewStrategy" class="space-y-4">
+      <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-slate-400 font-medium">Filter Setups:</span>
+          <button class="strat-filter-btn px-3 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-medium" data-stratfilter="all">All Coins</button>
+          <button class="strat-filter-btn px-3 py-1 rounded-lg bg-slate-800 text-slate-400 hover:text-white border border-slate-700/60" data-stratfilter="ready">🚀 Ready To Enter (<span id="filterCntReady">0</span>)</button>
+          <button class="strat-filter-btn px-3 py-1 rounded-lg bg-slate-800 text-slate-400 hover:text-white border border-slate-700/60" data-stratfilter="in-zone">⏳ In Golden Zone (<span id="filterCntInZone">0</span>)</button>
+          <button class="strat-filter-btn px-3 py-1 rounded-lg bg-slate-800 text-slate-400 hover:text-white border border-slate-700/60" data-stratfilter="invalid">❌ Filtered / Poor R:R (<span id="filterCntInvalid">0</span>)</button>
+        </div>
+        <div class="text-[11px] text-slate-400 italic">
+          Rule: Pullback in 0.50-0.618 ➜ 5m candle closes <strong class="text-cyan-400">≥ 0.50</strong> ➜ R:R ≥ 1.0 ➜ <strong>1% Risk Auto-Buy</strong>
+        </div>
+      </div>
+
+      <!-- Strategy Grid Cards -->
+      <div id="strategyCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="col-span-full glass-card rounded-2xl p-12 text-center text-slate-500">
+          <i class="fa-solid fa-crosshairs text-4xl mb-3 text-slate-600 block"></i>
+          <p class="text-base text-slate-300 font-medium">Auto-Trader Ready</p>
+          <p class="text-xs text-slate-500 mt-1">Enable <strong>Auto-Pilot (5m)</strong> above to automatically scan and trade every 5 minutes 24/7.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 2: PAPER TRADING PORTFOLIO & JOURNAL                                 -->
+    <!-- ========================================================================= -->
+    <div id="viewPortfolio" class="hidden space-y-5">
+      
+      <!-- Metrics Dashboard Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Account Balance</div>
+          <div id="metricBalance" class="text-xl font-bold font-mono text-white mt-1">$1,000.00</div>
+          <div class="text-[10px] text-slate-500">Starting: $1,000</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Realized P&L</div>
+          <div id="metricRealizedPnl" class="text-xl font-bold font-mono text-slate-300 mt-1">$0.00</div>
+          <div id="metricRealizedPct" class="text-[10px] text-slate-500">0.00%</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Unrealized P&L</div>
+          <div id="metricUnrealizedPnl" class="text-xl font-bold font-mono text-slate-300 mt-1">$0.00</div>
+          <div class="text-[10px] text-slate-500">Open Positions</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Win Rate</div>
+          <div id="metricWinRate" class="text-xl font-bold font-mono text-cyan-400 mt-1">0.0%</div>
+          <div id="metricWinRatio" class="text-[10px] text-slate-500">0W - 0L (0 total)</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Most Traded</div>
+          <div id="metricMostTraded" class="text-xl font-bold font-mono text-amber-400 mt-1">--</div>
+          <div id="metricMostTradedCount" class="text-[10px] text-slate-500">0 trades</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Top Win-Rate Coin</div>
+          <div id="metricTopWinCoin" class="text-xl font-bold font-mono text-emerald-400 mt-1">--</div>
+          <div id="metricTopWinPct" class="text-[10px] text-slate-500">100% win rate</div>
+        </div>
+      </div>
+
+      <!-- Active Open Positions -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            Active Open Paper Trades (<span id="openTradesCountText">0</span>)
+          </h3>
+          <span class="text-xs text-slate-400">Position size auto-calculated to risk exactly 1% ($<span id="riskPerTradeText">10.00</span>)</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400 uppercase font-semibold">
+                <th class="py-2 px-3">Coin</th>
+                <th class="py-2 px-3">Entry Time</th>
+                <th class="py-2 px-3">Entry Price</th>
+                <th class="py-2 px-3">Current Price</th>
+                <th class="py-2 px-3">Stop Loss</th>
+                <th class="py-2 px-3">Take Profit</th>
+                <th class="py-2 px-3">Position ($)</th>
+                <th class="py-2 px-3">Unrealized P&L</th>
+                <th class="py-2 px-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="openPositionsBody" class="divide-y divide-slate-800/60 font-mono">
+              <tr>
+                <td colspan="9" class="py-8 text-center text-slate-500">No active positions open right now.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Trade History / Journal -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-book-journal-whills text-cyan-400"></i> 24-Hour Trade Journal Log
+          </h3>
+          <button id="btnResetAccount" class="px-2.5 py-1 rounded bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/30 text-xs">
+            Reset Paper Account to $1,000
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400 uppercase font-semibold">
+                <th class="py-2 px-3">Time</th>
+                <th class="py-2 px-3">Coin</th>
+                <th class="py-2 px-3">Entry</th>
+                <th class="py-2 px-3">Exit</th>
+                <th class="py-2 px-3">Exit Reason</th>
+                <th class="py-2 px-3">Position ($)</th>
+                <th class="py-2 px-3">R:R</th>
+                <th class="py-2 px-3 text-right">Realized P&L</th>
+              </tr>
+            </thead>
+            <tbody id="tradeHistoryBody" class="divide-y divide-slate-800/60 font-mono">
+              <tr>
+                <td colspan="8" class="py-8 text-center text-slate-500">No trade history yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 3: MARKET TRENDS & ADVANCED FILTERS                                  -->
+    <!-- ========================================================================= -->
+    <div id="viewTrends" class="hidden space-y-4">
+      
+      <!-- Smart Trend Filter Bar -->
+      <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-slate-400 font-medium">Quick Filters:</span>
+          <button class="trend-filter-btn px-2.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-medium" data-tf="all">All Coins</button>
+          <button class="trend-filter-btn px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white border border-slate-700/60" data-tf="bull-3">🟢 Bullish on All 3 Timeframes</button>
+          <button class="trend-filter-btn px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white border border-slate-700/60" data-tf="bull-5m">🟢 Bullish on 5m</button>
+          <button class="trend-filter-btn px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white border border-slate-700/60" data-tf="bull-15m">🟢 Bullish on 15m</button>
+          <button class="trend-filter-btn px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white border border-slate-700/60" data-tf="bull-1h">🟢 Bullish on 1h</button>
+          <button class="trend-filter-btn px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white border border-slate-700/60" data-tf="bear-all">🔴 Bearish on All 3</button>
+          <button class="trend-filter-btn px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white border border-slate-700/60" data-tf="bear-5m">🔴 Bearish on 5m</button>
+          <button class="trend-filter-btn px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white border border-slate-700/60" data-tf="sideways">🟡 Sideways/Range</button>
+        </div>
+
+        <div class="relative w-48">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-2 text-slate-500 text-xs"></i>
+          <input id="trendSearchInput" type="text" placeholder="Search symbol..." class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-8 pr-3 py-1 text-xs text-white focus:outline-none focus:border-cyan-500" />
+        </div>
+      </div>
+
+      <!-- Trends Table -->
+      <div class="glass-card rounded-2xl overflow-hidden shadow-2xl">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs md:text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-900/60 text-xs text-slate-400 uppercase tracking-wider font-semibold">
+                <th class="p-4">Coin</th>
+                <th class="p-4">Price / 24h</th>
+                <th class="p-4 text-center">1-Hour (1h)</th>
+                <th class="p-4 text-center">15-Minute (15m)</th>
+                <th class="p-4 text-center">5-Minute (5m)</th>
+                <th class="p-4 text-center">Confluence Score</th>
+                <th class="p-4 text-center">Overall Trend</th>
+              </tr>
+            </thead>
+            <tbody id="trendsTableBody" class="divide-y divide-slate-800/60">
+              <tr>
+                <td colspan="7" class="p-12 text-center text-slate-500">
+                  <p class="text-base text-slate-300 font-medium">No Snapshot Taken Yet</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    const DEFAULT_COINS = [
+      'RAYUSDT', 'DOGEUSDT', 'SHIBUSDT', 'DOTUSDT', 'ADAUSDT',
+      'AVAXUSDT', 'NEARUSDT', 'BTCUSDT', 'ETHUSDT', 'SOLUSDT',
+      'SUIUSDT', 'BNBUSDT', 'XRPUSDT', 'LINKUSDT', 'APTUSDT',
+      'PEPEUSDT', 'TIAUSDT', 'ARBUSDT', 'OPUSDT', 'INJUSDT'
+    ];
+
+    let currentCoins = JSON.parse(localStorage.getItem('tracked_crypto_coins')) || DEFAULT_COINS;
+    let snapshotResults = [];
+    let currentStratFilter = 'all';
+    let currentTrendFilter = 'all';
+
+    // Auto-Pilot state
+    let isAutoPilotActive = false;
+    let autoPilotTimer = null;
+    let countdownSecs = 300; // 5 minutes (300s)
+
+    // Paper Trading Account State
+    let paperAccount = JSON.parse(localStorage.getItem('crypto_paper_account')) || {
+      balance: 1000.00,
+      openTrades: [],
+      historyTrades: []
+    };
+
+    function savePaperAccount() {
+      localStorage.setItem('crypto_paper_account', JSON.stringify(paperAccount));
+      renderPortfolio();
+    }
+
+    function init() {
+      document.getElementById('coinCount').textContent = currentCoins.length;
+      document.getElementById('coinListInput').value = currentCoins.map(c => c.replace('USDT', '')).join(', ');
+
+      document.getElementById('btnSettings').addEventListener('click', () => {
+        document.getElementById('coinManager').classList.toggle('hidden');
+      });
+      document.getElementById('btnCloseManager').addEventListener('click', () => {
+        document.getElementById('coinManager').classList.add('hidden');
+      });
+      document.getElementById('btnResetDefault').addEventListener('click', () => {
+        currentCoins = [...DEFAULT_COINS];
+        document.getElementById('coinListInput').value = currentCoins.map(c => c.replace('USDT', '')).join(', ');
+      });
+      document.getElementById('btnSaveCoins').addEventListener('click', saveCoins);
+      document.getElementById('btnSnapshot').addEventListener('click', takeSnapshot);
+
+      // Auto-Pilot Toggle Listener
+      const apToggle = document.getElementById('autoPilotToggle');
+      apToggle.addEventListener('change', (e) => {
+        isAutoPilotActive = e.target.checked;
+        const dot = document.getElementById('autoPilotStatusDot');
+        const badge = document.getElementById('autoPilotStatusBadge');
+        const timerText = document.getElementById('countdownTimer');
+
+        if (isAutoPilotActive) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          badge.textContent = 'Auto-Pilot Active (Every 5m)';
+          badge.className = 'text-emerald-400 font-semibold font-mono';
+          countdownSecs = 300;
+          startAutoPilot();
+          takeSnapshot(); // run first snapshot immediately!
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+          badge.textContent = 'Manual';
+          badge.className = 'text-slate-400 font-semibold font-mono';
+          timerText.textContent = 'Off';
+          if (autoPilotTimer) clearInterval(autoPilotTimer);
+        }
+      });
+
+      // Reset Account
+      document.getElementById('btnResetAccount').addEventListener('click', () => {
+        if (confirm('Are you sure you want to reset your paper account back to $1,000.00 and clear trade history?')) {
+          paperAccount = { balance: 1000.00, openTrades: [], historyTrades: [] };
+          savePaperAccount();
+        }
+      });
+
+      // Tabs
+      const tabStratBtn = document.getElementById('tabStrategyBtn');
+      const tabPortBtn = document.getElementById('tabPortfolioBtn');
+      const tabTrendsBtn = document.getElementById('tabTrendsBtn');
+      const viewStrategy = document.getElementById('viewStrategy');
+      const viewPortfolio = document.getElementById('viewPortfolio');
+      const viewTrends = document.getElementById('viewTrends');
+
+      tabStratBtn.addEventListener('click', () => {
+        setTabActive(tabStratBtn, [tabPortBtn, tabTrendsBtn]);
+        viewStrategy.classList.remove('hidden');
+        viewPortfolio.classList.add('hidden');
+        viewTrends.classList.add('hidden');
+      });
+
+      tabPortBtn.addEventListener('click', () => {
+        setTabActive(tabPortBtn, [tabStratBtn, tabTrendsBtn]);
+        viewPortfolio.classList.remove('hidden');
+        viewStrategy.classList.add('hidden');
+        viewTrends.classList.add('hidden');
+        if (typeof syncServerAccount === 'function') syncServerAccount();
+        renderPortfolio();
+      });
+
+      tabTrendsBtn.addEventListener('click', () => {
+        setTabActive(tabTrendsBtn, [tabStratBtn, tabPortBtn]);
+        viewTrends.classList.remove('hidden');
+        viewStrategy.classList.add('hidden');
+        viewPortfolio.classList.add('hidden');
+      });
+
+      // Strategy filters
+      document.querySelectorAll('.strat-filter-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          document.querySelectorAll('.strat-filter-btn').forEach(b => {
+            b.classList.remove('bg-cyan-500/20', 'text-cyan-300', 'border-cyan-500/30');
+            b.classList.add('bg-slate-800', 'text-slate-400');
+          });
+          const target = e.currentTarget;
+          target.classList.remove('bg-slate-800', 'text-slate-400');
+          target.classList.add('bg-cyan-500/20', 'text-cyan-300', 'border-cyan-500/30');
+          currentStratFilter = target.getAttribute('data-stratfilter');
+          renderStrategyCards();
+        });
+      });
+
+      // Trend filters
+      document.querySelectorAll('.trend-filter-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          document.querySelectorAll('.trend-filter-btn').forEach(b => {
+            b.classList.remove('bg-cyan-500/20', 'text-cyan-300', 'border-cyan-500/30');
+            b.classList.add('bg-slate-800', 'text-slate-400');
+          });
+          const target = e.currentTarget;
+          target.classList.remove('bg-slate-800', 'text-slate-400');
+          target.classList.add('bg-cyan-500/20', 'text-cyan-300', 'border-cyan-500/30');
+          currentTrendFilter = target.getAttribute('data-tf');
+          renderTrendsTable();
+        });
+      });
+
+      document.getElementById('trendSearchInput').addEventListener('input', renderTrendsTable);
+
+      // Server / GitHub Pages Sync: Load latest 24/7 paper account JSON
+      function syncServerAccount() {
+        fetch('./paper_account.json?t=' + Date.now())
+          .then(res => {
+            if (!res.ok) throw new Error('Not found');
+            return res.json();
+          })
+          .then(data => {
+            if (data && typeof data.balance === 'number') {
+              paperAccount.balance = data.balance;
+              const rawOpen = data.openTrades || data.open_trades || [];
+              const rawHist = data.historyTrades || data.history_trades || [];
+
+              paperAccount.openTrades = rawOpen.map(t => ({
+                id: t.id || (Date.now() + '-' + t.symbol),
+                symbol: t.symbol,
+                entryTime: t.entryTime || t.entry_time,
+                entryPrice: t.entryPrice || t.entry_price,
+                stopLoss: t.stopLoss || t.stop_loss,
+                takeProfit: t.takeProfit || t.take_profit,
+                positionSizeUsd: t.positionSizeUsd || t.position_size_usd,
+                rr: t.rr,
+                riskUsd: t.riskUsd || t.risk_usd
+              }));
+
+              paperAccount.historyTrades = rawHist.map(t => ({
+                id: t.id || (Date.now() + '-' + t.symbol),
+                symbol: t.symbol,
+                entryTime: t.entryTime || t.entry_time,
+                exitTime: t.exitTime || t.exit_time,
+                entryPrice: t.entryPrice || t.entry_price,
+                exitPrice: t.exitPrice || t.exit_price,
+                exitReason: t.exitReason || t.exit_reason,
+                pnlUsd: t.pnlUsd || t.pnl_usd,
+                pnlPct: t.pnlPct || t.pnl_pct || 0,
+                positionSizeUsd: t.positionSizeUsd || t.position_size_usd || 0,
+                rr: t.rr
+              }));
+
+              savePaperAccount();
+            }
+          })
+          .catch(() => console.log('Using local client account storage'));
+      }
+
+      syncServerAccount();
+      renderPortfolio();
+    }
+
+    function startAutoPilot() {
+      if (autoPilotTimer) clearInterval(autoPilotTimer);
+      autoPilotTimer = setInterval(() => {
+        if (!isAutoPilotActive) return;
+        countdownSecs -= 1;
+        const mins = Math.floor(countdownSecs / 60);
+        const secs = countdownSecs % 60;
+        document.getElementById('countdownTimer').textContent = `Next scan: ${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+
+        if (countdownSecs <= 0) {
+          countdownSecs = 300;
+          takeSnapshot();
+        }
+      }, 1000);
+    }
+
+    function setTabActive(active, inactives) {
+      active.className = 'tab-active px-5 py-3 transition flex items-center gap-2';
+      inactives.forEach(btn => {
+        btn.className = 'px-5 py-3 text-slate-400 hover:text-slate-200 transition flex items-center gap-2';
+      });
+    }
+
+    function saveCoins() {
+      const raw = document.getElementById('coinListInput').value;
+      const parsed = raw.split(/[\s,]+/).map(s => s.trim().toUpperCase()).filter(s => s.length > 0);
+      currentCoins = parsed.map(c => c.endsWith('USDT') ? c : c + 'USDT');
+      localStorage.setItem('tracked_crypto_coins', JSON.stringify(currentCoins));
+      document.getElementById('coinCount').textContent = currentCoins.length;
+      document.getElementById('coinManager').classList.add('hidden');
+    }
+
+    function calcEMA(closes, period) {
+      if (closes.length < period) return null;
+      const k = 2 / (period + 1);
+      let ema = closes[0];
+      for (let i = 1; i < closes.length; i++) {
+        ema = closes[i] * k + ema * (1 - k);
+      }
+      return ema;
+    }
+
+    function calcRSI(closes, period = 14) {
+      if (closes.length < period + 1) return 50;
+      let gains = 0, losses = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) gains += diff;
+        else losses -= diff;
+      }
+      let avgGain = gains / period;
+      let avgLoss = losses / period;
+
+      for (let i = period + 1; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) {
+          avgGain = (avgGain * (period - 1) + diff) / period;
+          avgLoss = (avgLoss * (period - 1)) / period;
+        } else {
+          avgGain = (avgGain * (period - 1)) / period;
+          avgLoss = (avgLoss * (period - 1) - diff) / period;
+        }
+      }
+      if (avgLoss === 0) return 100;
+      return 100 - (100 / (1 + (avgGain / avgLoss)));
+    }
+
+    function evaluateTrend(candles) {
+      const closes = candles.map(c => parseFloat(c[4]));
+      const currentPrice = closes[closes.length - 1];
+      const ema20 = calcEMA(closes, 20);
+      const ema50 = calcEMA(closes, 50);
+      const rsi = calcRSI(closes, 14);
+
+      let bullishPts = 0;
+      let bearishPts = 0;
+
+      if (currentPrice > ema20 && ema20 > ema50) bullishPts += 2;
+      else if (currentPrice < ema20 && ema20 < ema50) bearishPts += 2;
+      else if (currentPrice > ema20) bullishPts += 0.5;
+      else if (currentPrice < ema20) bearishPts += 0.5;
+
+      const last10 = closes.slice(-10);
+      const slope10 = (currentPrice - last10[0]) / last10[0] * 100;
+      if (slope10 > 0.4) bullishPts += 1;
+      else if (slope10 < -0.4) bearishPts += 1;
+
+      if (rsi > 55) bullishPts += 0.5;
+      else if (rsi < 45) bearishPts += 0.5;
+
+      let trend = 'Sideways';
+      let state = 'neutral';
+      if (bullishPts >= 2.5 && bearishPts <= 0.5) {
+        trend = 'Uptrend';
+        state = 'bullish';
+      } else if (bearishPts >= 2.5 && bullishPts <= 0.5) {
+        trend = 'Downtrend';
+        state = 'bearish';
+      }
+
+      return { price: currentPrice, ema20, ema50, rsi: rsi.toFixed(1), trend, state };
+    }
+
+    function evaluateFibonacciSetup(k5m, t1h, t15m) {
+      const highs = k5m.map(c => parseFloat(c[2])); // wick top
+      const lows = k5m.map(c => parseFloat(c[3]));  // wick bottom
+      const closes = k5m.map(c => parseFloat(c[4]));
+      const currPrice = closes[closes.length - 1];
+
+      const searchLen = Math.min(45, highs.length);
+      const subHighs = highs.slice(-searchLen);
+      const maxVal = Math.max(...subHighs);
+      const maxRelIdx = subHighs.lastIndexOf(maxVal);
+      const maxIdx = highs.length - searchLen + maxRelIdx;
+
+      const preLows = lows.slice(Math.max(0, maxIdx - 30), maxIdx + 1);
+      if (preLows.length === 0) return null;
+      const minVal = Math.min(...preLows);
+
+      const swingHigh = maxVal;
+      const swingLow = minVal;
+      const range = swingHigh - swingLow;
+
+      if (range <= 0 || (range / swingLow) < 0.004) {
+        return { status: 'invalid', statusText: 'No Significant Impulse', matchScore: 0, reason: 'Range too small' };
+      }
+
+      const fib50 = swingHigh - 0.50 * range;   // Golden Zone Top
+      const fib618 = swingHigh - 0.618 * range; // Golden Zone Bottom
+
+      const postLows = lows.slice(maxIdx);
+      const lowestSinceHigh = postLows.length > 0 ? Math.min(...postLows) : currPrice;
+
+      const touchedGoldenZone = lowestSinceHigh <= fib50;
+      const latestCandleClose = closes[closes.length - 1];
+      const closedAboveEntireGoldenZone = latestCandleClose >= fib50;
+      const brokeSwingLow = lowestSinceHigh < swingLow;
+
+      const entryPrice = currPrice;
+      const stopLoss = swingLow;
+      const takeProfit = swingHigh;
+      const risk = entryPrice - stopLoss;
+      const reward = takeProfit - entryPrice;
+      const riskRewardRatio = risk > 0 ? (reward / risk) : 0;
+      const riskPct = ((risk / entryPrice) * 100);
+      const rewardPct = ((reward / entryPrice) * 100);
+
+      let matchScore = 0;
+      let status = 'invalid';
+      let statusText = 'Invalid';
+      let reason = '';
+
+      if (t15m.state === 'bullish' || t1h.state === 'bullish') matchScore += 25;
+
+      if (brokeSwingLow) {
+        status = 'invalid';
+        statusText = 'Broke Swing Low (Invalid)';
+        reason = 'Price broke below swing low; structure invalid.';
+      } else if (!touchedGoldenZone) {
+        status = 'pullback-forming';
+        statusText = 'Waiting for Pullback';
+        reason = 'Price has not yet reached the 0.50 - 0.618 Golden Zone.';
+        matchScore += 15;
+      } else if (riskRewardRatio < 1.0) {
+        status = 'invalid';
+        statusText = 'Unfavorable R:R (< 1.0)';
+        reason = `Risk (${riskPct.toFixed(2)}%) is higher than Reward (${rewardPct.toFixed(2)}%). Filtered out.`;
+      } else if (touchedGoldenZone && !closedAboveEntireGoldenZone) {
+        status = 'in-zone';
+        statusText = 'In Golden Zone (Waiting for Close ≥ 0.50)';
+        reason = 'Price is inside Golden Zone. Waiting for 5m candle close ≥ 0.50.';
+        matchScore += 55;
+      } else if (touchedGoldenZone && closedAboveEntireGoldenZone) {
+        matchScore += 45;
+        if (riskRewardRatio >= 1.2) matchScore += 15;
+        else if (riskRewardRatio >= 1.0) matchScore += 10;
+        status = 'ready';
+        statusText = '🚀 READY TO ENTER';
+        reason = '5m candle closed ABOVE entire Golden Zone (≥ 0.50) with R:R ≥ 1.0!';
+      }
+
+      return {
+        status,
+        statusText,
+        matchScore: Math.min(98, matchScore),
+        reason,
+        swingLow,
+        swingHigh,
+        fib50,
+        fib618,
+        entryPrice,
+        stopLoss,
+        takeProfit,
+        riskRewardRatio: riskRewardRatio.toFixed(2),
+        riskPct: riskPct.toFixed(2),
+        rewardPct: rewardPct.toFixed(2),
+        closedAboveEntireGoldenZone
+      };
+    }
+
+    // ==========================================
+    // AUTONOMOUS PAPER TRADING EXECUTION ENGINE
+    // ==========================================
+    function checkAndExecutePaperTrades(results) {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString();
+
+      const remainingOpenTrades = [];
+      for (const trade of paperAccount.openTrades) {
+        const coinData = results.find(r => r.symbol === trade.symbol);
+        if (!coinData) {
+          remainingOpenTrades.push(trade);
+          continue;
+        }
+
+        const currPrice = coinData.price;
+        if (currPrice <= trade.stopLoss) {
+          const pnlUsd = -trade.riskUsd;
+          paperAccount.balance += (trade.positionSizeUsd + pnlUsd);
+          paperAccount.historyTrades.unshift({
+            id: trade.id,
+            symbol: trade.symbol,
+            entryTime: trade.entryTime,
+            exitTime: timeStr,
+            entryPrice: trade.entryPrice,
+            exitPrice: trade.stopLoss,
+            exitReason: 'Stop Loss 🛑',
+            pnlUsd: pnlUsd,
+            pnlPct: -1.0,
+            positionSizeUsd: trade.positionSizeUsd,
+            rr: trade.rr
+          });
+        } else if (currPrice >= trade.takeProfit) {
+          const pnlUsd = trade.riskUsd * parseFloat(trade.rr);
+          paperAccount.balance += (trade.positionSizeUsd + pnlUsd);
+          paperAccount.historyTrades.unshift({
+            id: trade.id,
+            symbol: trade.symbol,
+            entryTime: trade.entryTime,
+            exitTime: timeStr,
+            entryPrice: trade.entryPrice,
+            exitPrice: trade.takeProfit,
+            exitReason: 'Take Profit 🏆',
+            pnlUsd: pnlUsd,
+            pnlPct: parseFloat(trade.rr),
+            positionSizeUsd: trade.positionSizeUsd,
+            rr: trade.rr
+          });
+        } else {
+          remainingOpenTrades.push(trade);
+        }
+      }
+      paperAccount.openTrades = remainingOpenTrades;
+
+      // Scan for new valid signals
+      const readyCoins = results.filter(r => r.fibStrategy && r.fibStrategy.status === 'ready');
+      const maxConcurrentTrades = 5;
+
+      for (const coin of readyCoins) {
+        if (paperAccount.openTrades.length >= maxConcurrentTrades) break;
+        const alreadyOpen = paperAccount.openTrades.some(t => t.symbol === coin.symbol);
+        if (!alreadyOpen) {
+          const s = coin.fibStrategy;
+          const riskUsd = paperAccount.balance * 0.01; // 1% risk
+          const slDistancePct = (s.entryPrice - s.stopLoss) / s.entryPrice;
+
+          if (slDistancePct > 0) {
+            const positionSizeUsd = riskUsd / slDistancePct;
+
+            paperAccount.openTrades.push({
+              id: Date.now() + '-' + coin.symbol,
+              symbol: coin.symbol,
+              entryTime: timeStr,
+              entryPrice: s.entryPrice,
+              stopLoss: s.stopLoss,
+              takeProfit: s.takeProfit,
+              positionSizeUsd: positionSizeUsd,
+              rr: s.riskRewardRatio,
+              riskUsd: riskUsd
+            });
+          }
+        }
+      }
+
+      savePaperAccount();
+    }
+
+    async function fetchSingleCoin(symbol) {
+      try {
+        const [k1hRes, k15mRes, k5mRes, tickerRes] = await Promise.all([
+          fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=1h&limit=55`),
+          fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=15m&limit=55`),
+          fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=5m&limit=55`),
+          fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${symbol}`)
+        ]);
+
+        if (!k1hRes.ok || !tickerRes.ok) return null;
+
+        const [k1h, k15m, k5m, ticker] = await Promise.all([
+          k1hRes.json(),
+          k15mRes.json(),
+          k5mRes.json(),
+          tickerRes.json()
+        ]);
+
+        const t1h = evaluateTrend(k1h);
+        const t15m = evaluateTrend(k15m);
+        const t5m = evaluateTrend(k5m);
+
+        const states = [t1h.state, t15m.state, t5m.state];
+        const bullCount = states.filter(s => s === 'bullish').length;
+        const bearCount = states.filter(s => s === 'bearish').length;
+
+        let overall = 'Neutral';
+        let overallType = 'sideways';
+        let scoreText = 'Mixed';
+
+        if (bullCount === 3) {
+          overall = 'Strong Bullish';
+          overallType = 'strong-bull';
+          scoreText = '3 / 3 Bullish';
+        } else if (bullCount === 2) {
+          overall = 'Bullish';
+          overallType = 'bull';
+          scoreText = '2 / 3 Bullish';
+        } else if (bearCount === 3) {
+          overall = 'Strong Bearish';
+          overallType = 'strong-bear';
+          scoreText = '3 / 3 Bearish';
+        } else if (bearCount === 2) {
+          overall = 'Bearish';
+          overallType = 'bear';
+          scoreText = '2 / 3 Bearish';
+        }
+
+        const fibStrategy = evaluateFibonacciSetup(k5m, t1h, t15m);
+
+        return {
+          symbol,
+          cleanName: symbol.replace('USDT', ''),
+          price: parseFloat(ticker.lastPrice),
+          priceChange: parseFloat(ticker.priceChangePercent),
+          t1h,
+          t15m,
+          t5m,
+          overall,
+          overallType,
+          scoreText,
+          fibStrategy
+        };
+      } catch (err) {
+        console.error('Fetch error: ' + symbol, err);
+        return null;
+      }
+    }
+
+    async function takeSnapshot() {
+      const btn = document.getElementById('btnSnapshot');
+      const btnText = document.getElementById('btnSnapshotText');
+      const progressBox = document.getElementById('progressBox');
+      const progressBar = document.getElementById('progressBar');
+      const progressCount = document.getElementById('progressCount');
+
+      btn.disabled = true;
+      btn.classList.add('opacity-70', 'cursor-not-allowed');
+      btnText.textContent = 'Scanning & Executing...';
+      progressBox.classList.remove('hidden');
+
+      snapshotResults = [];
+      let completed = 0;
+      const total = currentCoins.length;
+
+      const chunkSize = 5;
+      for (let i = 0; i < total; i += chunkSize) {
+        const chunk = currentCoins.slice(i, i + chunkSize);
+        const chunkResults = await Promise.all(chunk.map(s => fetchSingleCoin(s)));
+        chunkResults.forEach(r => {
+          if (r) snapshotResults.push(r);
+        });
+        completed += chunk.length;
+        const pct = Math.min(100, Math.round((completed / total) * 100));
+        progressBar.style.width = pct + '%';
+        progressCount.textContent = `${completed} / ${total}`;
+      }
+
+      checkAndExecutePaperTrades(snapshotResults);
+
+      progressBox.classList.add('hidden');
+      btn.disabled = false;
+      btn.classList.remove('opacity-70', 'cursor-not-allowed');
+      btnText.textContent = 'Take Snapshot & Auto-Execute';
+
+      const now = new Date();
+      document.getElementById('snapshotTime').textContent = now.toLocaleTimeString() + ' (' + now.toLocaleDateString() + ')';
+      document.getElementById('snapshotInfo').classList.remove('hidden');
+
+      updateBadges();
+      renderStrategyCards();
+      renderPortfolio();
+      renderTrendsTable();
+    }
+
+    function updateBadges() {
+      const readyCount = snapshotResults.filter(r => r.fibStrategy && r.fibStrategy.status === 'ready').length;
+      const inZoneCount = snapshotResults.filter(r => r.fibStrategy && r.fibStrategy.status === 'in-zone').length;
+      const invalidCount = snapshotResults.filter(r => r.fibStrategy && r.fibStrategy.status === 'invalid').length;
+
+      document.getElementById('countStrategyReady').textContent = readyCount;
+      document.getElementById('filterCntReady').textContent = readyCount;
+      document.getElementById('filterCntInZone').textContent = inZoneCount;
+      document.getElementById('filterCntInvalid').textContent = invalidCount;
+    }
+
+    function formatNum(val) {
+      if (val === undefined || val === null) return '--';
+      if (val >= 100) return val.toFixed(2);
+      if (val >= 1) return val.toFixed(4);
+      return val.toFixed(7);
+    }
+
+    // Portfolio rendering
+    function renderPortfolio() {
+      const bal = paperAccount.balance;
+      const riskPerTrade = bal * 0.01;
+      document.getElementById('headerBalance').textContent = `$${bal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+      document.getElementById('metricBalance').textContent = `$${bal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+      document.getElementById('headerRisk').textContent = `$${riskPerTrade.toFixed(2)}`;
+      document.getElementById('riskPerTradeText').textContent = riskPerTrade.toFixed(2);
+
+      const history = paperAccount.historyTrades;
+      const totalRealizedPnl = history.reduce((sum, t) => sum + t.pnlUsd, 0);
+      const realizedPct = (totalRealizedPnl / 1000) * 100;
+      const rPnlEl = document.getElementById('metricRealizedPnl');
+      rPnlEl.textContent = `${totalRealizedPnl >= 0 ? '+' : ''}$${totalRealizedPnl.toFixed(2)}`;
+      rPnlEl.className = `text-xl font-bold font-mono mt-1 ${totalRealizedPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+      document.getElementById('metricRealizedPct').textContent = `${realizedPct >= 0 ? '+' : ''}${realizedPct.toFixed(2)}% total gain`;
+
+      const wins = history.filter(t => t.pnlUsd > 0).length;
+      const losses = history.filter(t => t.pnlUsd < 0).length;
+      const totalTrades = history.length;
+      const winRate = totalTrades > 0 ? ((wins / totalTrades) * 100).toFixed(1) : '0.0';
+      document.getElementById('metricWinRate').textContent = `${winRate}%`;
+      document.getElementById('metricWinRatio').textContent = `${wins}W - ${losses}L (${totalTrades} total)`;
+
+      const coinStats = {};
+      history.forEach(t => {
+        const c = t.symbol.replace('USDT', '');
+        if (!coinStats[c]) coinStats[c] = { total: 0, wins: 0 };
+        coinStats[c].total += 1;
+        if (t.pnlUsd > 0) coinStats[c].wins += 1;
+      });
+
+      let mostTradedCoin = '--';
+      let mostTradedCount = 0;
+      let topWinCoin = '--';
+      let topWinPct = 0;
+
+      for (const [c, s] of Object.entries(coinStats)) {
+        if (s.total > mostTradedCount) {
+          mostTradedCount = s.total;
+          mostTradedCoin = c;
+        }
+        const wr = (s.wins / s.total) * 100;
+        if (s.total >= 1 && wr >= topWinPct) {
+          topWinPct = wr;
+          topWinCoin = c;
+        }
+      }
+      document.getElementById('metricMostTraded').textContent = mostTradedCoin;
+      document.getElementById('metricMostTradedCount').textContent = `${mostTradedCount} trades`;
+      document.getElementById('metricTopWinCoin').textContent = topWinCoin;
+      document.getElementById('metricTopWinPct').textContent = topWinCoin !== '--' ? `${topWinPct.toFixed(0)}% win rate` : '--';
+
+      const openBody = document.getElementById('openPositionsBody');
+      const openCount = paperAccount.openTrades.length;
+      document.getElementById('countOpenTrades').textContent = openCount;
+      document.getElementById('openTradesCountText').textContent = openCount;
+
+      let totalUnrealizedPnl = 0;
+
+      if (openCount === 0) {
+        openBody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-500">No active positions open right now.</td></tr>`;
+      } else {
+        openBody.innerHTML = paperAccount.openTrades.map((t, idx) => {
+          const coinData = snapshotResults.find(r => r.symbol === t.symbol);
+          const currPrice = coinData ? coinData.price : t.entryPrice;
+          const pnlPct = ((currPrice - t.entryPrice) / t.entryPrice) * 100;
+          const pnlUsd = (pnlPct / 100) * t.positionSizeUsd;
+          totalUnrealizedPnl += pnlUsd;
+
+          const pnlClass = pnlUsd >= 0 ? 'text-emerald-400' : 'text-red-400';
+          const pnlSign = pnlUsd >= 0 ? '+' : '';
+
+          return `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-2.5 px-3 font-bold text-white">${t.symbol.replace('USDT','')}</td>
+              <td class="py-2.5 px-3 text-slate-400">${t.entryTime}</td>
+              <td class="py-2.5 px-3 text-white">$${formatNum(t.entryPrice)}</td>
+              <td class="py-2.5 px-3 text-cyan-300 font-semibold">$${formatNum(currPrice)}</td>
+              <td class="py-2.5 px-3 text-red-400">$${formatNum(t.stopLoss)}</td>
+              <td class="py-2.5 px-3 text-emerald-400">$${formatNum(t.takeProfit)}</td>
+              <td class="py-2.5 px-3 text-slate-300">$${t.positionSizeUsd.toFixed(1)}</td>
+              <td class="py-2.5 px-3 ${pnlClass} font-bold">${pnlSign}$${pnlUsd.toFixed(2)} (${pnlSign}${pnlPct.toFixed(2)}%)</td>
+              <td class="py-2.5 px-3 text-right">
+                <button onclick="closeTradeManually(${idx})" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[10px]">
+                  Close
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const uPnlEl = document.getElementById('metricUnrealizedPnl');
+      uPnlEl.textContent = `${totalUnrealizedPnl >= 0 ? '+' : ''}$${totalUnrealizedPnl.toFixed(2)}`;
+      uPnlEl.className = `text-xl font-bold font-mono mt-1 ${totalUnrealizedPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+
+      const histBody = document.getElementById('tradeHistoryBody');
+      if (history.length === 0) {
+        histBody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-500">No trade history yet.</td></tr>`;
+      } else {
+        histBody.innerHTML = history.slice(0, 25).map(t => {
+          const pnlClass = t.pnlUsd >= 0 ? 'text-emerald-400' : 'text-red-400';
+          const pnlSign = t.pnlUsd >= 0 ? '+' : '';
+          return `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-2 px-3 text-slate-500">${t.exitTime}</td>
+              <td class="py-2 px-3 font-bold text-white">${t.symbol.replace('USDT','')}</td>
+              <td class="py-2 px-3 text-slate-300">$${formatNum(t.entryPrice)}</td>
+              <td class="py-2 px-3 text-slate-300">$${formatNum(t.exitPrice)}</td>
+              <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-[10px] ${t.exitReason.includes('Profit') ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-red-500/20 text-red-400 border border-red-500/30'}">${t.exitReason}</span></td>
+              <td class="py-2 px-3 text-slate-400">$${t.positionSizeUsd.toFixed(1)}</td>
+              <td class="py-2 px-3 text-slate-300">1:${t.rr}</td>
+              <td class="py-2 px-3 text-right ${pnlClass} font-bold">${pnlSign}$${t.pnlUsd.toFixed(2)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    window.closeTradeManually = function(idx) {
+      const trade = paperAccount.openTrades[idx];
+      if (!trade) return;
+      const coinData = snapshotResults.find(r => r.symbol === trade.symbol);
+      const currPrice = coinData ? coinData.price : trade.entryPrice;
+      const pnlPct = ((currPrice - trade.entryPrice) / trade.entryPrice);
+      const pnlUsd = pnlPct * trade.positionSizeUsd;
+
+      paperAccount.balance += (trade.positionSizeUsd + pnlUsd);
+      paperAccount.historyTrades.unshift({
+        id: trade.id,
+        symbol: trade.symbol,
+        entryTime: trade.entryTime,
+        exitTime: new Date().toLocaleTimeString(),
+        entryPrice: trade.entryPrice,
+        exitPrice: currPrice,
+        exitReason: 'Manual Close ⏹️',
+        pnlUsd: pnlUsd,
+        pnlPct: pnlPct * 100,
+        positionSizeUsd: trade.positionSizeUsd,
+        rr: trade.rr
+      });
+      paperAccount.openTrades.splice(idx, 1);
+      savePaperAccount();
+    };
+
+    function renderStrategyCards() {
+      const grid = document.getElementById('strategyCardsGrid');
+
+      let filtered = snapshotResults.filter(r => {
+        if (!r.fibStrategy) return false;
+        if (currentStratFilter === 'ready') return r.fibStrategy.status === 'ready';
+        if (currentStratFilter === 'in-zone') return r.fibStrategy.status === 'in-zone';
+        if (currentStratFilter === 'invalid') return r.fibStrategy.status === 'invalid';
+        return true;
+      });
+
+      filtered.sort((a, b) => (b.fibStrategy.matchScore - a.fibStrategy.matchScore));
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full glass-card rounded-2xl p-10 text-center text-slate-500">
+            <i class="fa-solid fa-filter-circle-xmark text-3xl mb-2 text-slate-600 block"></i>
+            No coins matching "${currentStratFilter}" filter right now.
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(r => {
+        const s = r.fibStrategy;
+        const isReady = s.status === 'ready';
+        const isInZone = s.status === 'in-zone';
+
+        let badgeHtml = '';
+        let borderClass = 'border-slate-800';
+        if (isReady) {
+          badgeHtml = `<span class="badge-ready px-3 py-1 rounded-xl text-xs"><i class="fa-solid fa-bolt"></i> ${s.statusText}</span>`;
+          borderClass = 'border-emerald-500/50 shadow-lg shadow-emerald-500/10';
+        } else if (isInZone) {
+          badgeHtml = `<span class="badge-waiting px-3 py-1 rounded-xl text-xs"><i class="fa-solid fa-clock"></i> ${s.statusText}</span>`;
+          borderClass = 'border-amber-500/40';
+        } else {
+          badgeHtml = `<span class="badge-invalid px-2.5 py-0.5 rounded-lg text-xs">${s.statusText}</span>`;
+        }
+
+        const scoreColor = s.matchScore >= 80 ? 'text-emerald-400' : (s.matchScore >= 50 ? 'text-amber-400' : 'text-slate-500');
+
+        return `
+          <div class="glass-card rounded-2xl p-5 border ${borderClass} flex flex-col justify-between space-y-4 transition hover:-translate-y-1">
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-xl font-bold text-white">${r.cleanName}</h3>
+                  <span class="text-xs text-slate-500 font-mono">/USDT</span>
+                  <span class="text-xs font-semibold ${r.priceChange >= 0 ? 'text-emerald-400' : 'text-red-400'}">
+                    ${r.priceChange >= 0 ? '+' : ''}${r.priceChange.toFixed(2)}%
+                  </span>
+                </div>
+                <div class="text-xs text-slate-400 mt-0.5">Live Price: <span class="text-white font-mono font-semibold">$${formatNum(r.price)}</span></div>
+              </div>
+              <div class="text-right">
+                <div class="text-lg font-black font-mono ${scoreColor}">${s.matchScore}%</div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-400">Match Score</div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between">
+              ${badgeHtml}
+              <div class="text-xs font-mono text-slate-400">
+                1h: <span class="${r.t1h.state === 'bullish' ? 'text-emerald-400' : 'text-slate-300'}">${r.t1h.trend}</span>
+              </div>
+            </div>
+
+            <div class="bg-slate-900/80 rounded-xl p-3 border border-slate-800 text-xs space-y-2 font-mono">
+              <div class="flex justify-between items-center text-slate-300">
+                <span class="text-slate-400 flex items-center gap-1"><i class="fa-solid fa-arrow-right-to-bracket text-cyan-400"></i> Entry:</span>
+                <span class="text-white font-semibold">$${formatNum(s.entryPrice)}</span>
+              </div>
+              <div class="flex justify-between items-center text-slate-300">
+                <span class="text-slate-400 flex items-center gap-1"><i class="fa-solid fa-shield-halved text-red-400"></i> Stop Loss:</span>
+                <span class="text-red-400 font-semibold">$${formatNum(s.stopLoss)} <span class="text-[10px]">(-${s.riskPct}%)</span></span>
+              </div>
+              <div class="flex justify-between items-center text-slate-300">
+                <span class="text-slate-400 flex items-center gap-1"><i class="fa-solid fa-trophy text-emerald-400"></i> Take Profit:</span>
+                <span class="text-emerald-400 font-semibold">$${formatNum(s.takeProfit)} <span class="text-[10px]">(+${s.rewardPct}%)</span></span>
+              </div>
+              <div class="pt-1 border-t border-slate-800 flex justify-between items-center text-[11px]">
+                <span class="text-slate-400">Reward : Risk</span>
+                <span class="font-bold ${parseFloat(s.riskRewardRatio) >= 1.0 ? 'text-emerald-400' : 'text-red-400'}">
+                  ${s.riskRewardRatio} : 1.0
+                </span>
+              </div>
+            </div>
+
+            <div class="text-[11px] text-slate-400 space-y-1 border-t border-slate-800/80 pt-3">
+              <div class="flex justify-between">
+                <span>Golden Zone Top (Fib 0.50):</span>
+                <span class="text-cyan-400 font-mono font-medium">$${formatNum(s.fib50)}</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Golden Zone Base (Fib 0.618):</span>
+                <span class="text-yellow-400 font-mono font-medium">$${formatNum(s.fib618)}</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Close ≥ 0.50 (Trigger):</span>
+                <span class="${s.closedAboveEntireGoldenZone ? 'text-emerald-400 font-semibold' : 'text-amber-400'}">
+                  ${s.closedAboveEntireGoldenZone ? 'Yes (Triggered ✅)' : 'No (Inside Zone ⏳)'}
+                </span>
+              </div>
+            </div>
+
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTrendsTable() {
+      const tbody = document.getElementById('trendsTableBody');
+      const search = (document.getElementById('trendSearchInput').value || '').trim().toUpperCase();
+
+      let filtered = snapshotResults.filter(r => {
+        if (search && !r.symbol.includes(search)) return false;
+
+        if (currentTrendFilter === 'bull-3') return r.overallType === 'strong-bull';
+        if (currentTrendFilter === 'bull-5m') return r.t5m.state === 'bullish';
+        if (currentTrendFilter === 'bull-15m') return r.t15m.state === 'bullish';
+        if (currentTrendFilter === 'bull-1h') return r.t1h.state === 'bullish';
+        if (currentTrendFilter === 'bear-all') return r.overallType === 'strong-bear';
+        if (currentTrendFilter === 'bear-5m') return r.t5m.state === 'bearish';
+        if (currentTrendFilter === 'sideways') return r.overallType === 'sideways';
+
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500">No coins match current trend filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const changeClass = r.priceChange >= 0 ? 'text-emerald-400' : 'text-red-400';
+        const changeSign = r.priceChange >= 0 ? '+' : '';
+
+        const badge = (d) => {
+          if (d.state === 'bullish') return `<span class="badge-bullish px-2 py-0.5 rounded text-xs font-semibold">Uptrend (${d.rsi})</span>`;
+          if (d.state === 'bearish') return `<span class="badge-bearish px-2 py-0.5 rounded text-xs font-semibold">Downtrend (${d.rsi})</span>`;
+          return `<span class="badge-sideways px-2 py-0.5 rounded text-xs font-semibold">Sideways (${d.rsi})</span>`;
+        };
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="p-4 font-bold text-white">${r.cleanName} <span class="text-xs text-slate-500 font-normal">/USDT</span></td>
+            <td class="p-4 font-mono">
+              <div class="text-white font-semibold">$${formatNum(r.price)}</div>
+              <div class="text-xs ${changeClass}">${changeSign}${r.priceChange.toFixed(2)}%</div>
+            </td>
+            <td class="p-4 text-center">${badge(r.t1h)}</td>
+            <td class="p-4 text-center">${badge(r.t15m)}</td>
+            <td class="p-4 text-center">${badge(r.t5m)}</td>
+            <td class="p-4 text-center text-xs text-slate-400 font-mono">${r.scoreText}</td>
+            <td class="p-4 text-center">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-semibold ${r.overallType.includes('bull') ? 'text-emerald-400 bg-emerald-500/10' : (r.overallType.includes('bear') ? 'text-red-400 bg-red-500/10' : 'text-yellow-400 bg-yellow-500/10')}">${r.overall}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
